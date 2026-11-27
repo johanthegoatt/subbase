@@ -212,3 +212,29 @@ test("un-compacted gravel stays one layer regardless of depth", () => {
   const r = S.plan({ length: { value: 5, unit: "m" }, width: { value: 4, unit: "m" }, depth: { value: 300, unit: "mm" }, material: "gravel", compact: false });
   assert.strictEqual(r.layers, 1);
 });
+
+test("membrane adds an overlap allowance over the plan area", () => {
+  const m = S.membrane(40);
+  assert.strictEqual(m.overlapPct, 10);
+  assert.strictEqual(m.withOverlapM2, 44); // 40 + 10%
+});
+
+test("membrane turns the area into rolls when a roll size is given", () => {
+  const m = S.membrane(40, { rollM2: 49.5 });
+  assert.strictEqual(m.rolls, 1);          // 44 m2 fits one 49.5 m2 roll
+  const big = S.membrane(120, { rollM2: 49.5 });
+  assert.strictEqual(big.rolls, 3);        // 132 m2 over 49.5 -> 3
+});
+
+test("membrane rejects a non-positive area", () => {
+  assert.strictEqual(S.membrane(0).ok, false);
+  assert.strictEqual(S.membrane(-5).ok, false);
+});
+
+test("plan folds in the membrane only when asked", () => {
+  const base = { length: { value: 8, unit: "m" }, width: { value: 5, unit: "m" }, depth: { value: 150, unit: "mm" }, material: "mot1" };
+  const withM = S.plan(Object.assign({ membrane: true, membraneRollM2: 49.5 }, base));
+  assert.ok(withM.membrane && withM.membrane.ok);
+  assert.strictEqual(withM.membrane.rolls, 1);
+  assert.strictEqual(S.plan(base).membrane, undefined);
+});

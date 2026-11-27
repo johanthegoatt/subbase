@@ -121,6 +121,30 @@
     return NaN;
   }
 
+  // A separation geotextile laid between a soft subgrade and the sub-base so
+  // the two don't mix: without it the stone works down into the ground and the
+  // ground's fines pump up into the stone, the sub-base thins and the surface
+  // settles. It's standard practice over clay and soft ground. The quantity is
+  // the plan area plus an allowance for the overlaps where the rolls join (a
+  // 300 mm overlap on soft ground) and for the cuts, and it's sold by the roll.
+  function membrane(areaM2, opts) {
+    opts = opts || {};
+    var a = num(areaM2);
+    if (!(a > 0)) return { ok: false };
+    var overlap = num(opts.overlapPct);
+    if (!(overlap >= 0)) overlap = 10;
+    var withOverlap = a * (1 + overlap / 100);
+    var rollM2 = num(opts.rollM2);
+    return {
+      ok: true,
+      overlapPct: overlap,
+      areaM2: round2(a),
+      withOverlapM2: round2(withOverlap),
+      rollM2: rollM2 > 0 ? round1(rollM2) : null,
+      rolls: rollM2 > 0 ? Math.ceil(withOverlap / rollM2 - 1e-9) : null
+    };
+  }
+
   // The main calculation.
   //   length / width: { value, unit } of the area, OR
   //   area:           { value, unit } a straight area (unit is a length unit, squared).
@@ -223,6 +247,15 @@
         depthMm: num(opts.layingCourseDepthMm) > 0 ? opts.layingCourseDepthMm : undefined,
         bagKg: bagKg,
         waste: waste
+      });
+    }
+
+    // Optional separation geotextile over a soft or clay subgrade, worked out
+    // over the same plan area so it's ordered with the stone.
+    if (opts.membrane) {
+      out.membrane = membrane(a, {
+        overlapPct: num(opts.membraneOverlapPct) >= 0 ? opts.membraneOverlapPct : undefined,
+        rollM2: num(opts.membraneRollM2) > 0 ? opts.membraneRollM2 : undefined
       });
     }
 
@@ -331,7 +364,7 @@
     IN: IN, FT: FT, YD: YD, MATERIALS: MATERIALS, USES: USES,
     toM: toM, areaToM2: areaToM2, area: area,
     round1: round1, round2: round2, round3: round3,
-    typicalDepth: typicalDepth, layingCourse: layingCourse,
+    typicalDepth: typicalDepth, layingCourse: layingCourse, membrane: membrane,
     plan: plan, advise: advise, pack: pack, unpack: unpack
   };
 });
