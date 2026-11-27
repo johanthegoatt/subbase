@@ -8,7 +8,7 @@
 
   var ids = ["length", "width", "area", "len-unit", "depth", "depth-unit",
     "material", "density", "compact", "compaction", "waste", "bag-kg", "price", "price-unit",
-    "laying", "laying-depth"];
+    "laying", "laying-depth", "membrane", "membrane-roll"];
   var el = {};
   ids.forEach(function (id) { el[id] = $(id); });
   var out = $("out");
@@ -20,7 +20,8 @@
       m: el.material.value, den: el.density.value.trim(),
       c: el.compact.checked ? 1 : 0, cp: el.compaction.value.trim(), ws: el.waste.value.trim(),
       bk: el["bag-kg"].value.trim(), p: el.price.value.trim(), pu: el["price-unit"].value,
-      lc: el.laying.checked ? 1 : 0, lcd: el["laying-depth"].value.trim()
+      lc: el.laying.checked ? 1 : 0, lcd: el["laying-depth"].value.trim(),
+      mb: el.membrane.checked ? 1 : 0, mbr: el["membrane-roll"].value.trim()
     };
   }
 
@@ -42,6 +43,8 @@
     if (s.pu) el["price-unit"].value = s.pu;
     if (s.lc != null) el.laying.checked = !!s.lc;
     if (s.lcd != null) el["laying-depth"].value = s.lcd;
+    if (s.mb != null) el.membrane.checked = !!s.mb;
+    if (s.mbr != null) el["membrane-roll"].value = s.mbr;
   }
 
   function cell(k, v, u, big) {
@@ -109,6 +112,20 @@
           ' t/m³. Order it with the sub-base so you’re not short on laying day.</p></div></div>';
     }
 
+    var membraneBlock = "";
+    if (r.membrane && r.membrane.ok) {
+      var mb = r.membrane;
+      membraneBlock =
+        '<div class="result"><h3>Separation geotextile</h3>' +
+          '<div class="opt"><div class="opt-h">Between the ground and the sub-base, over soft or clay ground</div>' +
+          '<div class="grid">' +
+            cell(mb.rolls != null ? "Rolls" : "Membrane", mb.rolls != null ? mb.rolls : mb.withOverlapM2, mb.rolls != null ? "" : "m²", true) +
+            cell("With overlaps", mb.withOverlapM2, "m²") +
+            cell("Plan area", mb.areaM2, "m²") +
+          '</div>' +
+          '<p class="opt-sub">' + mb.areaM2 + ' m² plus ' + mb.overlapPct + '% for the overlaps where rolls join (300 mm on soft ground) and the cuts. It stops the stone and the ground mixing, so the sub-base keeps its depth.</p></div></div>';
+    }
+
     var advice = '<ul class="advice">' + r.advice.map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ul>";
 
     out.innerHTML =
@@ -122,6 +139,7 @@
       '</div>' +
       '<div class="result"><h3>The material</h3>' + matBox + '</div>' +
       layingBlock +
+      membraneBlock +
       '<div class="result"><h3>What to do</h3>' + advice + '</div>';
 
     // Heavy if the order is a few tonnes (tipper territory), sub if it compacts,
@@ -144,7 +162,9 @@
       pricePerTonne: s.pu === "tonne" ? s.p : undefined,
       pricePerBag: s.pu === "bag" ? s.p : undefined,
       layingCourse: el.laying.checked,
-      layingCourseDepthMm: s.lcd === "" ? undefined : parseFloat(s.lcd)
+      layingCourseDepthMm: s.lcd === "" ? undefined : parseFloat(s.lcd),
+      membrane: el.membrane.checked,
+      membraneRollM2: s.mbr === "" ? undefined : parseFloat(s.mbr)
     });
     var kind = render(r);
     if (window.Grit) window.Grit.react(kind);
