@@ -238,3 +238,30 @@ test("plan folds in the membrane only when asked", () => {
   assert.strictEqual(withM.membrane.rolls, 1);
   assert.strictEqual(S.plan(base).membrane, undefined);
 });
+
+test("fallPlan: drop is the run over the gradient", () => {
+  // 5 m run at 1:60 = 83 mm end to end.
+  const f = S.fallPlan(5, { gradient: 60 });
+  assert.strictEqual(f.ok, true);
+  assert.strictEqual(f.gradient, 60);
+  assert.strictEqual(f.dropMm, 83);
+  assert.ok(Math.abs(f.dropPerMetreMm - 16.7) < 0.1);
+});
+
+test("fallPlan: surface presets and the too-flat / steep flags", () => {
+  assert.strictEqual(S.fallPlan(5, { surface: "drive" }).gradient, 40);
+  assert.strictEqual(S.fallPlan(5, { surface: "patio" }).gradient, 80);
+  // 1:100 is flatter than 1:80 -> ponding risk.
+  assert.strictEqual(S.fallPlan(5, { gradient: 100 }).tooFlat, true);
+  // 1:30 is steeper than a patio wants.
+  assert.strictEqual(S.fallPlan(5, { gradient: 30 }).steep, true);
+  assert.strictEqual(S.fallPlan(0, {}).ok, false);
+});
+
+test("plan wires in the fall only when a run or gradient is given", () => {
+  const base = { length: { value: 5, unit: "m" }, width: { value: 3, unit: "m" }, depth: { value: 150, unit: "mm" } };
+  assert.strictEqual(S.plan(base).fall, undefined);
+  const r = S.plan(Object.assign({ fallRun: 5, gradient: 60 }, base));
+  assert.ok(r.fall && r.fall.ok);
+  assert.strictEqual(r.fall.dropMm, 83);
+});
