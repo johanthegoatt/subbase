@@ -8,7 +8,8 @@
 
   var ids = ["length", "width", "area", "len-unit", "depth", "depth-unit",
     "material", "density", "compact", "compaction", "waste", "bag-kg", "price", "price-unit",
-    "laying", "laying-depth", "membrane", "membrane-roll"];
+    "laying", "laying-depth", "membrane", "membrane-roll",
+    "fall-run", "fall-surface", "fall-gradient"];
   var el = {};
   ids.forEach(function (id) { el[id] = $(id); });
   var out = $("out");
@@ -21,7 +22,8 @@
       c: el.compact.checked ? 1 : 0, cp: el.compaction.value.trim(), ws: el.waste.value.trim(),
       bk: el["bag-kg"].value.trim(), p: el.price.value.trim(), pu: el["price-unit"].value,
       lc: el.laying.checked ? 1 : 0, lcd: el["laying-depth"].value.trim(),
-      mb: el.membrane.checked ? 1 : 0, mbr: el["membrane-roll"].value.trim()
+      mb: el.membrane.checked ? 1 : 0, mbr: el["membrane-roll"].value.trim(),
+      fr: el["fall-run"].value.trim(), fs: el["fall-surface"].value, fg: el["fall-gradient"].value.trim()
     };
   }
 
@@ -45,6 +47,9 @@
     if (s.lcd != null) el["laying-depth"].value = s.lcd;
     if (s.mb != null) el.membrane.checked = !!s.mb;
     if (s.mbr != null) el["membrane-roll"].value = s.mbr;
+    if (s.fr != null) el["fall-run"].value = s.fr;
+    if (s.fs) el["fall-surface"].value = s.fs;
+    if (s.fg != null) el["fall-gradient"].value = s.fg;
   }
 
   function cell(k, v, u, big) {
@@ -164,7 +169,10 @@
       layingCourse: el.laying.checked,
       layingCourseDepthMm: s.lcd === "" ? undefined : parseFloat(s.lcd),
       membrane: el.membrane.checked,
-      membraneRollM2: s.mbr === "" ? undefined : parseFloat(s.mbr)
+      membraneRollM2: s.mbr === "" ? undefined : parseFloat(s.mbr),
+      fallRun: s.fr === "" ? undefined : parseFloat(s.fr),
+      fallSurface: s.fs || undefined,
+      gradient: s.fg === "" ? undefined : parseFloat(s.fg)
     });
     var kind = render(r);
     if (window.Grit) window.Grit.react(kind);
