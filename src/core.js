@@ -108,6 +108,37 @@
     };
   }
 
+  // The thing that turns a new patio or drive into a puddle: no fall. A paved
+  // surface has to slope so rain runs off, away from the house. Lay it dead
+  // level and water sits on it and tracks back to the wall. The slope is a
+  // gradient, written 1:X — one unit down for every X along — so over a run the
+  // surface drops by the run over X. Paving guidance (Pavingexpert) puts a
+  // patio or path at about 1:60 to 1:80 and a driveway steeper, around 1:40;
+  // 1:80 is about the flattest that still drains. Given the run and the
+  // gradient, this works out the total drop and the drop per metre to set out,
+  // and flags a fall too flat to shed water.
+  var FALL_GRADIENT = { patio: 80, path: 60, drive: 40 };   // the X in 1:X
+  function fallPlan(runM, opts) {
+    opts = opts || {};
+    var run = num(runM);
+    if (!(run > 0)) return { ok: false };
+    var denom = num(opts.gradient);
+    if (!(denom > 0)) denom = FALL_GRADIENT[opts.surface] || FALL_GRADIENT.patio;
+    var dropM = run / denom;
+    return {
+      ok: true,
+      surface: FALL_GRADIENT[opts.surface] ? opts.surface : "patio",
+      gradient: Math.round(denom),
+      runM: round2(run),
+      dropMm: Math.round(dropM * 1000),
+      dropM: round3(dropM),
+      dropPerMetreMm: round1(1000 / denom),
+      // Flatter than ~1:80 risks standing water; steeper than ~1:40 is a lot.
+      tooFlat: denom > 80,
+      steep: denom < 40
+    };
+  }
+
   // Work out the area to cover, either straight from an area box or from a
   // length and width. Returns square metres, or NaN if there's nothing usable.
   function area(opts) {
@@ -259,6 +290,14 @@
       });
     }
 
+    // Optional drainage fall over the run, so the finished surface sheds water.
+    if (opts.fallRun || opts.gradient || opts.fallSurface) {
+      out.fall = fallPlan(num(opts.fallRun) > 0 ? opts.fallRun : Math.sqrt(a), {
+        gradient: opts.gradient,
+        surface: opts.fallSurface
+      });
+    }
+
     out.advice = advise(out);
     return out;
   }
@@ -297,6 +336,15 @@
       tips.push("Block paving and slabs also need a sharp-sand laying course on top of the sub-base: about " +
         lc.tonnes + " tonne" + (lc.tonnes === 1 ? "" : "s") + " (" + lc.bulkBags + " bulk bag" +
         (lc.bulkBags === 1 ? "" : "s") + ") at " + lc.depthMm + " mm over this area. Order it with the sub-base so you're not short on laying day.");
+    }
+
+    if (r.fall && r.fall.ok) {
+      var f = r.fall;
+      tips.push("Lay it to a fall so it drains away from the house: at 1:" + f.gradient + " over " + f.runM +
+        " m that's a drop of " + f.dropMm + " mm end to end (" + f.dropPerMetreMm + " mm per metre). " +
+        (f.tooFlat ? "That's flatter than about 1:80, so water may pond — steepen it if you can." :
+          f.steep ? "That's a steep fall; fine for a drive, more than a patio needs." :
+          "Build the fall into the sub-base as well, not just the surface."));
     }
 
     tips.push("Planning figures. Densities vary with moisture and the exact stone; a wet load weighs more than a dry one. Order from one supplier so the colour and grade match across bags.");
@@ -365,6 +413,7 @@
     toM: toM, areaToM2: areaToM2, area: area,
     round1: round1, round2: round2, round3: round3,
     typicalDepth: typicalDepth, layingCourse: layingCourse, membrane: membrane,
+    fallPlan: fallPlan, FALL_GRADIENT: FALL_GRADIENT,
     plan: plan, advise: advise, pack: pack, unpack: unpack
   };
 });
