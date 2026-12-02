@@ -176,6 +176,55 @@
     };
   }
 
+  // Edge restraint. The detail people skip and then wonder why the drive
+  // creeps. A sub-base and whatever sits on it is held in from the sides: with
+  // nothing to push against, the stone spreads under load, the edge pavers tip
+  // and slide, and the whole surface walks outward over a winter or two. So the
+  // perimeter is edged with kerbs, edging blocks or the pavers stood on end,
+  // bedded on concrete and backed with a concrete haunch so they can't move.
+  // Sides that run against a wall or the house don't need one.
+  //
+  // The quantity is the perimeter (less any sides against a building), the
+  // edging units along it, and the concrete to bed and haunch them — a cross
+  // section of bedding plus the haunch, run the length of the edged perimeter.
+  // Perimeter comes from the length and width if given, or from the area as if
+  // it were square. (Pavingexpert edge-restraint guidance.)
+  function edgeRestraint(areaM2, opts) {
+    opts = opts || {};
+    var a = num(areaM2);
+    var L = num(opts.lengthM), W = num(opts.widthM);
+    var perim = (L > 0 && W > 0) ? 2 * (L + W) : (a > 0 ? 4 * Math.sqrt(a) : NaN);
+    if (!(perim > 0)) return { ok: false };
+
+    var wall = num(opts.wallSidesM);
+    if (!(wall >= 0)) wall = 0;
+    var restrained = Math.max(0, perim - wall);
+
+    var unitLenMm = num(opts.unitLenMm) > 0 ? num(opts.unitLenMm) : 600; // a concrete edging/kerb
+    var units = Math.ceil(restrained / (unitLenMm / 1000) - 1e-9);
+
+    // Bedding plus haunch, as a cross-sectional area run along the edge. A
+    // 100 mm bed under the edging with a haunch behind it is about 0.02 m2/m.
+    var cross = num(opts.haunchCrossM2) > 0 ? num(opts.haunchCrossM2) : 0.02;
+    var concreteM3 = restrained * cross;
+
+    // Bagged postmix/ballast lays roughly 0.01 m3 a 20 kg bag.
+    var bagYield = num(opts.bagYieldM3) > 0 ? num(opts.bagYieldM3) : 0.01;
+    var bags = concreteM3 > 0 ? Math.ceil(concreteM3 / bagYield - 1e-9) : 0;
+
+    return {
+      ok: true,
+      perimeterM: round1(perim),
+      wallSidesM: round1(wall),
+      restrainedM: round1(restrained),
+      unitLenMm: Math.round(unitLenMm),
+      units: units,
+      haunchCrossM2: round3(cross),
+      concreteM3: round2(concreteM3),
+      concreteBags: bags
+    };
+  }
+
   // The main calculation.
   //   length / width: { value, unit } of the area, OR
   //   area:           { value, unit } a straight area (unit is a length unit, squared).
@@ -287,6 +336,18 @@
       out.membrane = membrane(a, {
         overlapPct: num(opts.membraneOverlapPct) >= 0 ? opts.membraneOverlapPct : undefined,
         rollM2: num(opts.membraneRollM2) > 0 ? opts.membraneRollM2 : undefined
+      });
+    }
+
+    // Optional edge restraint round the perimeter, so the surface can't spread.
+    if (opts.edge) {
+      var Le = toM(opts.length && opts.length.value, (opts.length && opts.length.unit) || opts.lengthUnit);
+      var We = toM(opts.width && opts.width.value, (opts.width && opts.width.unit) || opts.lengthUnit);
+      out.edge = edgeRestraint(a, {
+        lengthM: Le > 0 ? Le : undefined,
+        widthM: We > 0 ? We : undefined,
+        wallSidesM: num(opts.edgeWallM) >= 0 ? opts.edgeWallM : undefined,
+        unitLenMm: num(opts.edgeUnitMm) > 0 ? opts.edgeUnitMm : undefined
       });
     }
 
@@ -414,6 +475,7 @@
     round1: round1, round2: round2, round3: round3,
     typicalDepth: typicalDepth, layingCourse: layingCourse, membrane: membrane,
     fallPlan: fallPlan, FALL_GRADIENT: FALL_GRADIENT,
+    edgeRestraint: edgeRestraint,
     plan: plan, advise: advise, pack: pack, unpack: unpack
   };
 });
