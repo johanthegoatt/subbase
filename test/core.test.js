@@ -265,3 +265,34 @@ test("plan wires in the fall only when a run or gradient is given", () => {
   assert.ok(r.fall && r.fall.ok);
   assert.strictEqual(r.fall.dropMm, 83);
 });
+
+test("edge restraint counts the edging and the concrete to haunch it", () => {
+  const e = S.edgeRestraint(20, { lengthM: 5, widthM: 4 });
+  assert.strictEqual(e.perimeterM, 18);     // 2 x (5 + 4)
+  assert.strictEqual(e.restrainedM, 18);
+  assert.strictEqual(e.units, 30);          // 600 mm edgings round 18 m
+  assert.strictEqual(e.concreteM3, 0.36);   // 18 m x 0.02 m2 bed-and-haunch
+  assert.strictEqual(e.concreteBags, 36);
+});
+
+test("a side against a wall needs no edging there", () => {
+  const e = S.edgeRestraint(20, { lengthM: 5, widthM: 4, wallSidesM: 5 });
+  assert.strictEqual(e.restrainedM, 13);    // 18 less the 5 m wall side
+  assert.strictEqual(e.units, 22);
+  assert.ok(e.concreteM3 < 0.36);
+});
+
+test("edge restraint falls back to a square perimeter from the area", () => {
+  const e = S.edgeRestraint(20, {});
+  assert.strictEqual(e.perimeterM, 17.9);   // 4 x sqrt(20)
+  assert.ok(e.units >= 29 && e.units <= 31);
+});
+
+test("plan carries edge restraint through only when asked", () => {
+  const base = { length: { value: "5", unit: "m" }, width: { value: "4", unit: "m" }, depth: { value: "150", unit: "mm" }, material: "mot1" };
+  const plain = S.plan(base);
+  assert.strictEqual(plain.edge, undefined);
+  const edged = S.plan(Object.assign({}, base, { edge: true }));
+  assert.ok(edged.edge && edged.edge.ok);
+  assert.strictEqual(edged.edge.units, 30);
+});
