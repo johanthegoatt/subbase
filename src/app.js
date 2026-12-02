@@ -9,6 +9,7 @@
   var ids = ["length", "width", "area", "len-unit", "depth", "depth-unit",
     "material", "density", "compact", "compaction", "waste", "bag-kg", "price", "price-unit",
     "laying", "laying-depth", "membrane", "membrane-roll",
+    "edge", "edge-wall",
     "fall-run", "fall-surface", "fall-gradient"];
   var el = {};
   ids.forEach(function (id) { el[id] = $(id); });
@@ -23,6 +24,7 @@
       bk: el["bag-kg"].value.trim(), p: el.price.value.trim(), pu: el["price-unit"].value,
       lc: el.laying.checked ? 1 : 0, lcd: el["laying-depth"].value.trim(),
       mb: el.membrane.checked ? 1 : 0, mbr: el["membrane-roll"].value.trim(),
+      eg: el.edge.checked ? 1 : 0, ew: el["edge-wall"].value.trim(),
       fr: el["fall-run"].value.trim(), fs: el["fall-surface"].value, fg: el["fall-gradient"].value.trim()
     };
   }
@@ -47,6 +49,8 @@
     if (s.lcd != null) el["laying-depth"].value = s.lcd;
     if (s.mb != null) el.membrane.checked = !!s.mb;
     if (s.mbr != null) el["membrane-roll"].value = s.mbr;
+    if (s.eg != null) el.edge.checked = !!s.eg;
+    if (s.ew != null) el["edge-wall"].value = s.ew;
     if (s.fr != null) el["fall-run"].value = s.fr;
     if (s.fs) el["fall-surface"].value = s.fs;
     if (s.fg != null) el["fall-gradient"].value = s.fg;
@@ -131,6 +135,22 @@
           '<p class="opt-sub">' + mb.areaM2 + ' m² plus ' + mb.overlapPct + '% for the overlaps where rolls join (300 mm on soft ground) and the cuts. It stops the stone and the ground mixing, so the sub-base keeps its depth.</p></div></div>';
     }
 
+    var edgeBlock = "";
+    if (r.edge && r.edge.ok) {
+      var eg = r.edge;
+      edgeBlock =
+        '<div class="result"><h3>Edge restraint</h3>' +
+          '<div class="opt"><div class="opt-h">Round the perimeter, so the surface can’t spread</div>' +
+          '<div class="grid">' +
+            cell("Edgings", eg.units, "", true) +
+            cell("Bedding concrete", eg.concreteM3, "m³") +
+            cell("Postmix bags", eg.concreteBags, "") +
+          '</div>' +
+          '<p class="opt-sub">' + eg.restrainedM + ' m of edge' +
+          (eg.wallSidesM > 0 ? ' (the ' + eg.perimeterM + ' m perimeter less ' + eg.wallSidesM + ' m against a wall)' : ' round the ' + eg.perimeterM + ' m perimeter') +
+          ', in ' + eg.unitLenMm + ' mm edgings bedded and haunched in concrete. Without it the stone spreads under load and the edge pavers slide out over a winter or two.</p></div></div>';
+    }
+
     var advice = '<ul class="advice">' + r.advice.map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ul>";
 
     out.innerHTML =
@@ -145,6 +165,7 @@
       '<div class="result"><h3>The material</h3>' + matBox + '</div>' +
       layingBlock +
       membraneBlock +
+      edgeBlock +
       '<div class="result"><h3>What to do</h3>' + advice + '</div>';
 
     // Heavy if the order is a few tonnes (tipper territory), sub if it compacts,
@@ -170,6 +191,8 @@
       layingCourseDepthMm: s.lcd === "" ? undefined : parseFloat(s.lcd),
       membrane: el.membrane.checked,
       membraneRollM2: s.mbr === "" ? undefined : parseFloat(s.mbr),
+      edge: el.edge.checked,
+      edgeWallM: s.ew === "" ? undefined : parseFloat(s.ew),
       fallRun: s.fr === "" ? undefined : parseFloat(s.fr),
       fallSurface: s.fs || undefined,
       gradient: s.fg === "" ? undefined : parseFloat(s.fg)
